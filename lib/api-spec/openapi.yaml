@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: fraud
+    description: Synthetic credit card fraud model and predictions
 paths:
   /healthz:
     get:
@@ -24,6 +26,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /fraud/lab:
+    get:
+      operationId: getFraudLab
+      tags: [fraud]
+      summary: Train a logistic regression model on synthetic observations
+      parameters:
+        - name: seed
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      responses:
+        "200":
+          description: Synthetic dataset, held-out evaluation, and model scores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FraudLab"
+    post:
+      operationId: retrainFraudLab
+      tags: [fraud]
+      summary: Generate a new synthetic dataset and retrain the model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FraudLabInput"
+      responses:
+        "200":
+          description: Newly trained synthetic dataset and evaluation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FraudLab"
+  /fraud/predict:
+    post:
+      operationId: predictFraud
+      tags: [fraud]
+      summary: Score a custom transaction using the Python-trained model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FraudPredictionInput"
+      responses:
+        "200":
+          description: Model risk score for the supplied transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FraudPrediction"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +90,135 @@ components:
           type: string
       required:
         - status
+    FraudLabInput:
+      type: object
+      properties:
+        seed:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      required: [seed]
+    FraudPredictionInput:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+        distanceKm:
+          type: number
+          minimum: 0
+        recentTransactions:
+          type: integer
+          minimum: 0
+          maximum: 12
+        international:
+          type: boolean
+        newMerchant:
+          type: boolean
+        seed:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+      required:
+        - amount
+        - hour
+        - distanceKm
+        - recentTransactions
+        - international
+        - newMerchant
+        - seed
+    FraudMetrics:
+      type: object
+      properties:
+        accuracy: { type: number }
+        precision: { type: number }
+        recall: { type: number }
+        f1: { type: number }
+        auc: { type: number }
+        truePositive: { type: integer }
+        falsePositive: { type: integer }
+        trueNegative: { type: integer }
+        falseNegative: { type: integer }
+      required:
+        - accuracy
+        - precision
+        - recall
+        - f1
+        - auc
+        - truePositive
+        - falsePositive
+        - trueNegative
+        - falseNegative
+    FraudObservation:
+      type: object
+      properties:
+        id: { type: string }
+        amount: { type: number }
+        hour: { type: integer }
+        distanceKm: { type: number }
+        recentTransactions: { type: integer }
+        international: { type: boolean }
+        newMerchant: { type: boolean }
+        category: { type: string }
+        actualFraud: { type: boolean }
+        score: { type: number }
+        partition:
+          type: string
+          enum: [train, test]
+      required:
+        - id
+        - amount
+        - hour
+        - distanceKm
+        - recentTransactions
+        - international
+        - newMerchant
+        - category
+        - actualFraud
+        - score
+        - partition
+    FraudModelSummary:
+      type: object
+      properties:
+        algorithm: { type: string }
+        seed: { type: integer }
+        observationCount: { type: integer }
+        fraudCount: { type: integer }
+        trainCount: { type: integer }
+        testCount: { type: integer }
+        threshold: { type: number }
+        metrics:
+          $ref: "#/components/schemas/FraudMetrics"
+      required:
+        - algorithm
+        - seed
+        - observationCount
+        - fraudCount
+        - trainCount
+        - testCount
+        - threshold
+        - metrics
+    FraudLab:
+      type: object
+      properties:
+        model:
+          $ref: "#/components/schemas/FraudModelSummary"
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/FraudObservation"
+      required: [model, transactions]
+    FraudPrediction:
+      type: object
+      properties:
+        score: { type: number }
+        decision:
+          type: string
+          enum: [review, clear]
+        algorithm: { type: string }
+      required: [score, decision, algorithm]
 

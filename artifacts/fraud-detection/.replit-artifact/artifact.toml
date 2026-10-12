@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Fraud Detection Lab"
+description = "An educational credit card fraud detection dashboard trained on 1,000 clearly labeled synthetic transactions. Explore fraud risk scores, model performance, and individual transaction predictions."
+version = "1.0.0"
+id = "artifacts/fraud-detection"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23665
+
+[services.development]
+run = "pnpm --filter @workspace/fraud-detection run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/fraud-detection", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/fraud-detection/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23665"
+BASE_PATH = "/"
