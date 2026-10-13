@@ -127,14 +127,17 @@ function App() {
   });
 
   useEffect(() => {
-    if (labQuery.data && !lab) {
-      setLab(labQuery.data);
-      setNextSeed(labQuery.data.model.seed + 1);
-      setThreshold(labQuery.data.model.threshold);
-    }
+    const nextLab = labQuery.data;
+    if (!nextLab || lab) return;
+    if (!nextLab.model) return;
+
+    setLab(nextLab);
+    setNextSeed(nextLab.model.seed + 1);
+    setThreshold(nextLab.model.threshold);
   }, [labQuery.data, lab]);
 
-  const currentLab = lab ?? labQuery.data;
+  const currentLab = lab ?? labQuery.data ?? null;
+  const model = currentLab?.model ?? null;
   const observations = currentLab?.transactions ?? [];
   const testRows = useMemo(
     () => observations.filter((row) => row.partition === 'test'),
@@ -176,8 +179,8 @@ function App() {
 
   const updateThreshold = (value: number) => setThreshold(value);
   const handleRetrain = () => {
-    if (!currentLab) return;
-    const seed = nextSeed ?? currentLab.model.seed + 1;
+    if (!currentLab || !model) return;
+    const seed = nextSeed ?? model.seed + 1;
     retrain.mutate(
       { data: { seed } },
       {
@@ -219,7 +222,7 @@ function App() {
 
   const submitPrediction = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!currentLab) return;
+    if (!currentLab || !model) return;
     prediction.mutate({
       data: {
         amount: Number(form.amount),
@@ -228,7 +231,7 @@ function App() {
         recentTransactions: Number(form.recentTransactions),
         international: form.international,
         newMerchant: form.newMerchant,
-        seed: currentLab.model.seed,
+        seed: model.seed,
       },
     });
   };
@@ -265,9 +268,22 @@ function App() {
     );
   }
 
-  if (!currentLab) return null;
+  if (!currentLab || !model) {
+    return (
+      <main className="app-shell flex min-h-[100dvh]">
+        <div className="sidebar hidden w-[248px] shrink-0 p-6 md:block" />
+        <div className="w-full p-6 md:p-10">
+          <div className="mx-auto max-w-[1350px] animate-pulse space-y-7">
+            <div className="h-6 w-48 rounded bg-[#e6e3d9]" />
+            <div className="h-24 w-2/3 rounded-2xl bg-[#e6e3d9]" />
+            <div className="grid gap-4 md:grid-cols-4">{[1, 2, 3, 4].map((item) => <div key={item} className="h-32 rounded-2xl bg-[#e6e3d9]" />)}</div>
+            <div className="h-[350px] rounded-2xl bg-[#e6e3d9]" />
+          </div>
+        </div>
+      </main>
+    );
+  }
 
-  const model = currentLab.model;
   const recallMisses = metrics.falseNegative;
   const flaggedCount = metrics.truePositive + metrics.falsePositive;
 

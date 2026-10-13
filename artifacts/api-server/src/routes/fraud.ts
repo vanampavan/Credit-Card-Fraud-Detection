@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Router, type IRouter } from "express";
@@ -14,9 +15,60 @@ import {
 const router: IRouter = Router();
 const apiServerDist = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(apiServerDist, "../../../");
-const pythonExecutable =
-  process.env.PYTHON_EXECUTABLE ??
-  path.join(projectRoot, ".pythonlibs", "bin", "python");
+
+function resolveCommandOnPath(command: string): string | null {
+  const pathParts = (process.env.PATH ?? "").split(path.delimiter);
+  const candidates = [
+    command,
+    `${command}.exe`,
+    `${command}.cmd`,
+    `${command}.bat`,
+  ].filter((candidate) => Boolean(candidate));
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      return candidate;
+    }
+
+    for (const dir of pathParts) {
+      if (!dir) continue;
+      const fullPath = path.join(dir, candidate);
+      if (existsSync(fullPath)) {
+        return fullPath;
+      }
+    }
+  }
+
+  return null;
+}
+
+function resolvePythonExecutable(): string {
+  const pathCandidates = [
+    process.env.PYTHON_EXECUTABLE,
+    path.join(projectRoot, ".pythonlibs", "bin", "python"),
+    path.join(projectRoot, ".pythonlibs", "bin", "python.exe"),
+    "python",
+    "python3",
+  ].filter((candidate): candidate is string => Boolean(candidate));
+
+  for (const candidate of pathCandidates) {
+    if (candidate.includes(path.sep) || candidate.includes("/")) {
+      if (existsSync(candidate)) {
+        return candidate;
+      }
+      continue;
+    }
+
+    const resolved = resolveCommandOnPath(candidate);
+    if (resolved) {
+      return resolved;
+    }
+  }
+
+  return pathCandidates[0] ?? "python";
+}
+
+const pythonExecutable = resolvePythonExecutable();
 const pythonScript = path.join(
   projectRoot,
   "artifacts",
