@@ -1,4 +1,7 @@
-Credit Card Fraud Detection
+# Credit Card Fraud Detection
+
+**An interactive educational dashboard for exploring machine-learning-based transaction risk scoring.**
+
 An interactive educational dashboard that demonstrates how machine learning can assign risk scores to credit-card transactions and help prioritize transactions for review.
 Repository: vanampavan/Credit-Card-Fraud-Detection
 Important: This project uses synthetic, generated transaction data. It is a learning/demo tool only—not a production fraud-detection service and not suitable for real financial decisions.
