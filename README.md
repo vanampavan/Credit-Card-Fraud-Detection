@@ -146,3 +146,16 @@ B.Tech student — Computer Science and Engineering (AI & ML)
 - Repository: Credit-Card-Fraud-Detection
 License
 The repository metadata indicates an MIT license. Confirm the license file is present and applies to all third-party assets and dependencies bef
+ore redistributing.
+
+## Deployment
+
+This repository is deployed on Render as a Docker web service. The root `Dockerfile` installs Python model dependencies, builds the React/Vite frontend and Express API, and serves both from one origin.
+
+- Live demo: https://credit-card-fraud-detection-afbq.onrender.com
+- API health endpoint: `/api/healthz`
+- Runtime: Node.js + Python + scikit-learn
+
+## Safety notice
+
+The dashboard uses generated synthetic transactions only. Do not enter real card numbers, bank details, or customer data. It is a portfolio/learning demonstration, not a production fraud-screening service.
